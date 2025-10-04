@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -25,52 +26,97 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-
-data class Shoe(
-    val name: String,
-    val image: Int,
-    val price: String,
-    val description: String
-)
+import com.example.shoeapp.components.NetworkStatusBanner
+import com.example.shoeapp.data.getDrawableId
+import com.example.shoeapp.utils.NetworkUtils
+import com.example.shoeapp.data.loadShoesFromAssets
+import com.example.shoeapp.model.Shoe
+import com.example.shoeapp.network.RetrofitClient
 
 @Composable
-fun ShopScreen(navController: NavController, cartViewModel: CartViewModel = androidx.lifecycle.viewmodel.compose.viewModel()) {
-    val products = listOf(
-        Shoe("Averin Air Max", R.drawable.shoe1, "129.99", "Soft, comfy, and built to move."),
-        Shoe("Averin Ultraboost", R.drawable.shoe2, "149.99", "Responsive midsole and snug fit for running."),
-        Shoe("Averin Rider", R.drawable.shoe3, "89.99", "Retro style with modern comfort for daily wear."),
-        Shoe("Averin Classic", R.drawable.shoe4, "109.99", "Classic look, perfect for casual outings."),
-        Shoe("Averin Runner", R.drawable.shoe5, "29.99", "Designed for speed and all-day comfort"),
-        Shoe("Averin Flow", R.drawable.shoe6, "149.99", "Maximum cushioning with a sleek build"),
-        Shoe("Averin Glide", R.drawable.shoe7, "89.99", "Lightweight, breathable, and urban-ready"),
-        Shoe("Averin Core", R.drawable.shoe8, "109.99", "Bold styling with stable performance")
-    )
+fun ShopScreen(
+    navController: NavController,
+    cartViewModel: CartViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
+) {
+    val context = LocalContext.current
+    var displayedShoes by remember { mutableStateOf(listOf<Shoe>()) }
+    var isLoading by remember { mutableStateOf(true) }
 
-    LazyColumn(
+    LaunchedEffect(Unit) {
+        if (NetworkUtils.isNetworkAvailable(context)) {
+            try {
+                val apiShoes = RetrofitClient.api.getShoes()
+                displayedShoes = apiShoes.map { apiShoe ->
+                    Shoe(
+                        name = apiShoe.name,
+                        image = getDrawableId(context, apiShoe.image),
+                        price = apiShoe.price,
+                        description = apiShoe.description
+                    )
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+                displayedShoes = loadShoesFromAssets(context) // fallback offline
+            }
+        } else {
+            displayedShoes = loadShoesFromAssets(context) // offline mode
+        }
+        isLoading = false
+    }
+
+    Column(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .padding(16.dp)
     ) {
-        items(products) { product ->
-            ShoeCard(
-                product = product,
-                onAddToCart = { cartViewModel.addToCart(product) },
-                onClickDetail = {
-                    navController.navigate("details/${product.name}/${product.image}/${product.price}/${product.description}")
-                }
+        NetworkStatusBanner()
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Button(
+            onClick = { navController.navigate("arriving_shoes") },
+            modifier = Modifier
+                .width(220.dp) // Set a fixed width
+                .align(Alignment.CenterHorizontally) // Center it horizontally
+                .padding(vertical = 8.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = Color.White // Always white text
             )
+        ) {
+            Text("View Arriving Shoes")
+        }
+
+        if (isLoading) {
+            CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
+        } else {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                items(displayedShoes) { product ->
+                    ShoeCard(
+                        product = product,
+                        onAddToCart = { cartViewModel.addToCart(product) },
+                        onClickDetail = {
+                            navController.navigate(
+                                "details/${product.name}/${product.image}/${product.price}/${product.description}"
+                            )
+                        }
+                    )
+                }
+            }
         }
     }
 }
 
+// -------------------- ShoeCard remains unchanged --------------------
 @Composable
 fun ShoeCard(product: Shoe, onAddToCart: () -> Unit, onClickDetail: () -> Unit) {
+    val context = LocalContext.current
     var addedToCart by remember { mutableStateOf(false) }
     var triggerAnimation by remember { mutableStateOf(false) }
 
-    // Reset animation after delay
     if (triggerAnimation) {
         LaunchedEffect(Unit) {
             delay(1200)
@@ -98,7 +144,6 @@ fun ShoeCard(product: Shoe, onAddToCart: () -> Unit, onClickDetail: () -> Unit) 
                     .clip(RoundedCornerShape(12.dp)),
                 contentScale = ContentScale.Fit
             )
-
             Spacer(modifier = Modifier.height(12.dp))
 
             Column(
@@ -111,50 +156,64 @@ fun ShoeCard(product: Shoe, onAddToCart: () -> Unit, onClickDetail: () -> Unit) 
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
-                Text(
-                    "$${product.price}",
-                    fontSize = 16.sp,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
+
+                // ✅ Only show price if it exists
+                product.price?.let {
+                    Text(
+                        "$$it",
+                        fontSize = 16.sp,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Button(
-                    onClick = {
-                        onAddToCart()
-                        addedToCart = true
-                        triggerAnimation = true
-                    },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF3E5A9E),
-                        contentColor = Color.White
-                    )
+            // ✅ Only show buttons if product has a price
+            if (product.price != null) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Add to Cart")
-                }
+                    Button(
+                        onClick = {
+                            onAddToCart()
+                            addedToCart = true
+                            triggerAnimation = true
 
-                AnimatedVisibility(
-                    visible = addedToCart,
-                    enter = fadeIn() + scaleIn(),
-                    exit = fadeOut() + scaleOut()
-                ) {
-                    Text("✓ Added", color = Color(0xFF3E5A9E))
-                }
+                            val mediaPlayer =
+                                android.media.MediaPlayer.create(context, R.raw.add_to_cart_sound)
+                            mediaPlayer.start()
+                            mediaPlayer.setOnCompletionListener {
+                                mediaPlayer.release()
+                            }
+                        },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFF3E5A9E),
+                            contentColor = Color.White
+                        )
+                    ) {
+                        Text("Add to Cart")
+                    }
 
-                Button(
-                    onClick = { /* Buy Now click */ },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF4A4A60),
-                        contentColor = Color.White
-                    )
-                ) {
-                    Text("Buy Now")
+                    AnimatedVisibility(
+                        visible = addedToCart,
+                        enter = fadeIn() + scaleIn(),
+                        exit = fadeOut() + scaleOut()
+                    ) {
+                        Text("✓ Added", color = Color(0xFF3E5A9E))
+                    }
+
+                    Button(
+                        onClick = { /* Buy Now click */ },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFF4A4A60),
+                            contentColor = Color.White
+                        )
+                    ) {
+                        Text("Buy Now")
+                    }
                 }
             }
         }

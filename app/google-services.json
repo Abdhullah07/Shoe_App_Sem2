@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "539145106498",
+    "project_id": "shoeappv2",
+    "storage_bucket": "shoeappv2.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:539145106498:android:2a30a2cd1996eced9da9db",
+        "android_client_info": {
+          "package_name": "com.example.shoeapp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAg-z-weQE4vG8MzOHzY9sB2cCldmSiz9M"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

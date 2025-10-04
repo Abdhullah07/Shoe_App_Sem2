@@ -1,6 +1,8 @@
 package com.example.shoeapp.screens
 
 import android.content.res.Configuration
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -10,11 +12,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
@@ -23,12 +26,13 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 
 @OptIn(ExperimentalMaterial3Api::class)
+
 @Composable
 fun ShoeDetailScreen(
     navController: NavController,
     name: String,
     image: Int,
-    price: String,
+    price: String?,   // <-- nullable now
     desc: String
 ) {
     val configuration = LocalConfiguration.current
@@ -37,6 +41,24 @@ fun ShoeDetailScreen(
     val background = MaterialTheme.colorScheme.background
     val surface = MaterialTheme.colorScheme.surface
     val textColor = MaterialTheme.colorScheme.onSurface
+
+    var startAnimation by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        startAnimation = true
+    }
+
+    val alpha by animateFloatAsState(
+        targetValue = if (startAnimation) 1f else 0f,
+        animationSpec = tween(durationMillis = 800),
+        label = "fade"
+    )
+
+    val slideOffset by animateFloatAsState(
+        targetValue = if (startAnimation) 0f else -300f,
+        animationSpec = tween(durationMillis = 800),
+        label = "slide"
+    )
 
     Scaffold(
         topBar = {
@@ -61,7 +83,7 @@ fun ShoeDetailScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .background(background) // ✅ Correct background
+                .background(background)
                 .padding(if (isLandscape) 16.dp else 24.dp)
         ) {
             if (isLandscape) {
@@ -72,7 +94,7 @@ fun ShoeDetailScreen(
                     horizontalArrangement = Arrangement.spacedBy(24.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Image section
+                    // Image
                     Box(
                         modifier = Modifier.weight(1f),
                         contentAlignment = Alignment.Center
@@ -82,12 +104,14 @@ fun ShoeDetailScreen(
                             contentDescription = name,
                             modifier = Modifier
                                 .size(200.dp)
-                                .clip(RoundedCornerShape(16.dp)),
+                                .clip(RoundedCornerShape(16.dp))
+                                .alpha(alpha)
+                                .graphicsLayer { translationX = slideOffset },
                             contentScale = ContentScale.Fit
                         )
                     }
 
-                    // Details section
+                    // Details
                     Column(
                         modifier = Modifier.weight(1f),
                         horizontalAlignment = Alignment.Start,
@@ -99,11 +123,16 @@ fun ShoeDetailScreen(
                             style = MaterialTheme.typography.headlineSmall,
                             color = textColor
                         )
-                        Text(
-                            text = " $price",
-                            fontSize = 18.sp,
-                            color = textColor
-                        )
+
+                        // Show price only if available
+                        price?.let {
+                            Text(
+                                text = "$$it",
+                                fontSize = 18.sp,
+                                color = textColor
+                            )
+                        }
+
                         Text(
                             text = desc,
                             fontSize = 16.sp,
@@ -127,7 +156,9 @@ fun ShoeDetailScreen(
                         contentDescription = name,
                         modifier = Modifier
                             .size(240.dp)
-                            .clip(RoundedCornerShape(16.dp)),
+                            .clip(RoundedCornerShape(16.dp))
+                            .alpha(alpha)
+                            .graphicsLayer { translationX = slideOffset },
                         contentScale = ContentScale.Fit
                     )
 
@@ -137,11 +168,16 @@ fun ShoeDetailScreen(
                         style = MaterialTheme.typography.headlineSmall,
                         color = textColor
                     )
-                    Text(
-                        text = " $ $price",
-                        fontSize = 18.sp,
-                        color = textColor
-                    )
+
+                    // Show price only if exists
+                    if (!price.isNullOrEmpty()) {
+                        Text(
+                            text = "$ $price",
+                            fontSize = 18.sp,
+                            color = textColor
+                        )
+                    }
+
                     Text(
                         text = desc,
                         fontSize = 16.sp,

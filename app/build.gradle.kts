@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
+    id("com.google.gms.google-services")
 }
 
 android {
@@ -40,6 +41,19 @@ android {
 }
 
 dependencies {
+    implementation("com.google.code.gson:gson:2.10.1") // ✅ Gson for JSON parsing
+
+    // Retrofit for network calls
+    implementation ("com.squareup.retrofit2:retrofit:2.9.0")
+
+    // Gson converter (to parse JSON automatically into Kotlin objects)
+    implementation ("com.squareup.retrofit2:converter-gson:2.9.0")
+
+    implementation("com.google.firebase:firebase-auth")
+    implementation("com.google.firebase:firebase-firestore")
+    implementation("io.coil-kt:coil-compose:2.4.0")
+    implementation(platform("com.google.firebase:firebase-bom:34.1.0"))
+    implementation("com.google.firebase:firebase-analytics")
     implementation("androidx.navigation:navigation-compose:2.7.5")
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)

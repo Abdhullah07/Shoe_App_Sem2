@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import androidx.compose.foundation.layout.BoxWithConstraints
+import com.example.shoeapp.model.Shoe
 
 @Composable
 fun CartScreen(
@@ -46,7 +47,7 @@ fun CartScreen(
                         .fillMaxHeight(),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    items(cartItems) { item ->
+                    items(cartItems) { item: Shoe ->
                         CartItemRow(item = item, onRemove = {
                             cartViewModel.removeFromCart(item)
                         })
@@ -106,7 +107,7 @@ fun CartScreen(
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        items(cartItems) { item ->
+                        items(cartItems) { item: Shoe ->
                             CartItemRow(item = item, onRemove = {
                                 cartViewModel.removeFromCart(item)
                             })
